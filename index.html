@@ -497,6 +497,9 @@ footer .parent img{width:30px;height:auto}
 .tag-off,.off{background:#D1046F}
 @media (max-width:1180px){.links{top:100%}}
 @media (max-width:560px){.brandmark.lg .by{display:none}.nav,header.scrolled .nav{height:72px}.brandmark.lg .lg-logo,header.scrolled .brandmark.lg .lg-logo{height:54px}}
+
+/* Separate pages */
+#homeView{min-height:calc(100vh - var(--hdr))}
 </style>
 <style>html{background:#FAF3E6}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
@@ -560,7 +563,7 @@ footer .parent img{width:30px;height:auto}
     </div>
   </div>
 </section>
-<div class="trust" aria-label="Why Lotica Glow">
+<div class="trust" id="trust" aria-label="Why Lotica Glow">
 <ul class="features">
       <li><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg></span>Inspired by Tradition</li>
       <li><span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21c-5-3-7-7-7-11 3 0 5 1 7 3 2-2 4-3 7-3 0 4-2 8-7 11z"/><path d="M12 13v8"/></svg></span>Five Devotional Varieties</li>
@@ -1007,6 +1010,13 @@ function renderCheckout(){
 
 // Routing: #product-<id> and #checkout are views; other hashes scroll the home view.
 const navLinks = [...document.querySelectorAll("#links a")];
+const PAGES = {
+  home: ["home","trust","shop","divine","testimonials"],
+  shop: ["shop"], divine: ["divine"], about: ["about"], ingredients: ["ingredients"],
+  "coming-soon": ["coming-soon"], faqs: ["faqs"], contact: ["contact"]
+};
+const PAGE_TITLES = {shop:"Shop", divine:"The Divine Collection", about:"About Us", ingredients:"Ingredients", "coming-soon":"Coming Soon", faqs:"FAQs", contact:"Contact Us"};
+const PAGE_PARTS = ["home","trust","shop","about","ingredients","divine","coming-soon","testimonials","faqs","contact"];
 let current = null;
 function route(hash){
   const h = hash === undefined ? location.hash : hash; current = h;
@@ -1015,9 +1025,13 @@ function route(hash){
   $("#productView").hidden = !s; $("#checkoutView").hidden = h !== "#checkout"; $("#homeView").hidden = !!s || h === "#checkout";
   if (s){ renderProduct(s); window.scrollTo(0, 0); navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#shop")); return; }
   if (h === "#checkout"){ renderCheckout(); window.scrollTo(0, 0); navLinks.forEach(a => a.classList.remove("on")); return; }
-  document.title = "Lotica Glow Soaps";
-  const t = h && document.getElementById(h.slice(1));
-  if (t) t.scrollIntoView(); else if (!h) window.scrollTo(0, 0);
+  // Separate pages: each menu item shows only its own sections.
+  let page = h.slice(1) || "home", anchor = null;
+  if (!PAGES[page]) { anchor = document.getElementById(page); page = "home"; if (anchor && !PAGES.home.includes(anchor.id)) { const p = Object.keys(PAGES).find(k => PAGES[k].includes(anchor.id)); if (p) page = p; } }
+  PAGE_PARTS.forEach(id => { document.getElementById(id).hidden = !PAGES[page].includes(id); });
+  document.title = page === "home" ? "Lotica Glow Soaps" : `${PAGE_TITLES[page]} | Lotica Glow`;
+  navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + page));
+  if (anchor && page === "home") anchor.scrollIntoView(); else window.scrollTo(0, 0);
 }
 // Navigate without depending on the browser's own hash jump (blocked in some embedded viewers).
 function go(h){
@@ -1028,10 +1042,6 @@ function go(h){
 const onNav = () => { if (location.hash !== current) route(location.hash); };
 window.addEventListener("hashchange", onNav);
 window.addEventListener("popstate", onNav);
-const io = new IntersectionObserver(es => es.forEach(en => {
-  if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
-}), {rootMargin:"-45% 0px -50% 0px"});
-document.querySelectorAll("#homeView section[id]").forEach(s => io.observe(s));
 
 // Contact form → WhatsApp
 const CKEYS = ["name","phone","email","msg"];
